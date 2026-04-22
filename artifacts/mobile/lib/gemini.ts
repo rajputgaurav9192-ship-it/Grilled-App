@@ -1,7 +1,7 @@
 import { geminiLanguageName, type LangCode } from "./translations";
 
 const GEMINI_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-const MODEL = "gemini-2.0-flash";
+const MODELS = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
 
 export type Recipe = {
   title: string;
@@ -40,31 +40,44 @@ Return ONLY a single valid JSON object (no markdown, no code fences) with this e
   "searchQuery": string                   // a 2-4 word ENGLISH dish name suitable for an image search (always English regardless of user language)
 }`;
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.85,
-          responseMimeType: "application/json",
-        },
-      }),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.85,
+      responseMimeType: "application/json",
     },
-  );
+  });
 
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gemini error ${res.status}: ${errText.slice(0, 200)}`);
+  let lastErr = "";
+  let text: string | undefined;
+  let lastStatus = 0;
+
+  for (const model of MODELS) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body },
+    );
+    if (res.ok) {
+      const data = await res.json();
+      text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) break;
+      lastErr = "Empty Gemini response";
+      continue;
+    }
+    lastStatus = res.status;
+    lastErr = (await res.text()).slice(0, 200);
+    if (res.status !== 429 && res.status !== 503) break;
   }
 
-  const data = await res.json();
-  const text: string | undefined =
-    data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error("Empty Gemini response");
+  if (!text) {
+    if (lastStatus === 429) {
+      throw new Error(
+        "Your Gemini API key is rate-limited. Wait a minute and tap Retry, or enable billing on your Google AI key for higher limits.",
+      );
+    }
+    throw new Error(lastErr || "Gemini failed");
+  }
 
   let parsed: Recipe;
   try {
