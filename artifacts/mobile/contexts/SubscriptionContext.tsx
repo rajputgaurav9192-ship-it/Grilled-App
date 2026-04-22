@@ -3,19 +3,24 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 
 import { useAuth } from "@/contexts/AuthContext";
 
-type Tier = "free" | "pro";
+export type Tier = "free" | "basic" | "pro";
 
 type SubValue = {
   tier: Tier;
   todayCount: number;
   dailyLimit: number;
   canGenerate: boolean;
-  setPro: () => Promise<void>;
+  setTier: (t: Tier) => Promise<void>;
   recordGeneration: () => Promise<void>;
 };
 
 const Ctx = createContext<SubValue | null>(null);
-const DAILY_LIMIT = 3;
+
+const LIMITS: Record<Tier, number> = {
+  free: 3,
+  basic: 7,
+  pro: Infinity,
+};
 
 function todayKey() {
   const d = new Date();
@@ -24,7 +29,7 @@ function todayKey() {
 
 export function SubscriptionProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const [tier, setTier] = useState<Tier>("free");
+  const [tier, setTierState] = useState<Tier>("free");
   const [todayCount, setTodayCount] = useState(0);
 
   const tierKey = user ? `gilded.tier.${user.id}` : "gilded.tier.guest";
@@ -33,7 +38,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     (async () => {
       const t = (await AsyncStorage.getItem(tierKey)) as Tier | null;
-      setTier(t === "pro" ? "pro" : "free");
+      setTierState(t === "pro" || t === "basic" ? t : "free");
       const raw = await AsyncStorage.getItem(usageKey);
       if (raw) {
         const parsed = JSON.parse(raw) as { day: string; count: number };
@@ -52,15 +57,16 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     await AsyncStorage.setItem(usageKey, JSON.stringify({ day: todayKey(), count: next }));
   }, [tier, todayCount, usageKey]);
 
-  const setPro = useCallback(async () => {
-    setTier("pro");
-    await AsyncStorage.setItem(tierKey, "pro");
+  const setTier = useCallback(async (t: Tier) => {
+    setTierState(t);
+    await AsyncStorage.setItem(tierKey, t);
   }, [tierKey]);
 
-  const canGenerate = tier === "pro" || todayCount < DAILY_LIMIT;
+  const dailyLimit = LIMITS[tier];
+  const canGenerate = tier === "pro" || todayCount < dailyLimit;
 
   return (
-    <Ctx.Provider value={{ tier, todayCount, dailyLimit: DAILY_LIMIT, canGenerate, setPro, recordGeneration }}>
+    <Ctx.Provider value={{ tier, todayCount, dailyLimit, canGenerate, setTier, recordGeneration }}>
       {children}
     </Ctx.Provider>
   );

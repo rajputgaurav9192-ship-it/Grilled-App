@@ -121,7 +121,7 @@ export default function HomeScreen() {
           {tier !== "pro" && (
             <Text style={[styles.usage, { color: c.mutedForeground }]}>
               {goldRemaining > 0
-                ? t("freeLimit", { n: todayCount })
+                ? `${t("dailyUsage")}: ${todayCount} / ${dailyLimit}`
                 : t("limitReached")}
             </Text>
           )}

@@ -69,16 +69,29 @@ const FX_TO_USD: Record<string, number> = {
   CAD: 0.73, AUD: 0.66, BRL: 0.20, MXN: 0.058, AED: 0.27, SGD: 0.74,
 };
 
-export function priceForCurrency(currency: string): { amount: number; display: string } {
-  // Base price: $7.99 USD/month
-  const usd = 7.99;
+export type PlanId = "basic" | "pro";
+
+const USD_BASE: Record<PlanId, number> = {
+  basic: 2.49, // weekly
+  pro: 7.99, // monthly
+};
+
+export function priceForCurrency(
+  currency: string,
+  plan: PlanId = "pro",
+): { amount: number; display: string } {
+  const usd = USD_BASE[plan];
   const fx = FX_TO_USD[currency.toUpperCase()] ?? 1;
   const local = usd / fx;
-  // Round to nearest sensible value
   let rounded: number;
-  if (currency === "JPY") rounded = Math.round(local / 50) * 50;
-  else if (currency === "INR") rounded = Math.round(local / 10) * 10 - 1;
-  else rounded = Math.round(local) - 0.01;
+  if (currency === "JPY") rounded = Math.round(local / 10) * 10;
+  else if (currency === "INR") {
+    rounded = Math.round(local / 10) * 10 - 1;
+    if (rounded < local * 0.6) rounded = Math.round(local) - 0.01;
+  } else {
+    rounded = Math.round(local) - 0.01;
+    if (rounded <= 0) rounded = Math.round(local * 100) / 100;
+  }
   if (rounded <= 0) rounded = local;
   const minorUnits = currency === "JPY" ? Math.round(rounded) : Math.round(rounded * 100);
   const display = new Intl.NumberFormat("en-US", {

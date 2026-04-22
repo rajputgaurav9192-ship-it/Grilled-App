@@ -6,7 +6,6 @@ import React, { useMemo, useState } from "react";
 import {
   Alert,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,37 +19,46 @@ import { GlassCard } from "@/components/GlassCard";
 import { GoldButton } from "@/components/GoldButton";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
-import { useSubscription } from "@/contexts/SubscriptionContext";
+import { useSubscription, type Tier } from "@/contexts/SubscriptionContext";
 import { useColors } from "@/hooks/useColors";
 import {
   buildCheckoutHtml,
   currencyForLocale,
   priceForCurrency,
   RAZORPAY_KEY_PRESENT,
+  type PlanId,
 } from "@/lib/razorpay";
 
-const FEATURES = [
-  { icon: "infinity", key: "Unlimited recipes every day" },
-  { icon: "zap", key: "Priority AI generation" },
-  { icon: "globe", key: "Exclusive cuisines & techniques" },
-  { icon: "bookmark", key: "Sync collection across devices" },
+const BASIC_FEATURES = [
+  { icon: "sunrise", text: "7 recipes every day" },
+  { icon: "bookmark", text: "Save unlimited recipes" },
+  { icon: "globe", text: "All cuisines & languages" },
+  { icon: "image", text: "Beautiful dish photography" },
+] as const;
+
+const PRO_FEATURES = [
+  { icon: "infinity", text: "Unlimited recipes every day" },
+  { icon: "zap", text: "Priority AI generation" },
+  { icon: "award", text: "Exclusive cuisines & techniques" },
+  { icon: "cloud", text: "Sync collection across devices" },
 ] as const;
 
 export default function PaywallScreen() {
   const c = useColors();
   const { t } = useI18n();
   const { user } = useAuth();
-  const { setPro, tier } = useSubscription();
+  const { setTier, tier } = useSubscription();
   const insets = useSafeAreaInsets();
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState<PlanId | null>(null);
 
   const currency = useMemo(
     () => currencyForLocale(Localization.getLocales()[0]?.languageTag),
     [],
   );
-  const price = useMemo(() => priceForCurrency(currency), [currency]);
+  const basicPrice = useMemo(() => priceForCurrency(currency, "basic"), [currency]);
+  const proPrice = useMemo(() => priceForCurrency(currency, "pro"), [currency]);
 
-  const handleStart = () => {
+  const handleStart = (plan: PlanId) => {
     if (!RAZORPAY_KEY_PRESENT) {
       Alert.alert(
         "Razorpay key missing",
@@ -59,22 +67,28 @@ export default function PaywallScreen() {
       );
       return;
     }
-    setCheckoutOpen(true);
+    setCheckoutPlan(plan);
   };
 
   const onPaymentMessage = async (raw: string) => {
     try {
       const msg = JSON.parse(raw);
       if (msg.type === "success") {
-        await setPro();
-        setCheckoutOpen(false);
-        Alert.alert("Welcome to Pro", "Enjoy unlimited recipes.");
+        const newTier: Tier = checkoutPlan === "basic" ? "basic" : "pro";
+        await setTier(newTier);
+        setCheckoutPlan(null);
+        Alert.alert(
+          newTier === "pro" ? "Welcome to Pro" : "Welcome to Basic",
+          newTier === "pro"
+            ? "Enjoy unlimited recipes."
+            : "You now have 7 recipes every day.",
+        );
         router.back();
       } else if (msg.type === "dismiss" || msg.type === "failed") {
-        setCheckoutOpen(false);
+        setCheckoutPlan(null);
       }
     } catch {
-      setCheckoutOpen(false);
+      setCheckoutPlan(null);
     }
   };
 
@@ -92,6 +106,12 @@ export default function PaywallScreen() {
       </View>
     );
   }
+
+  const checkoutPrice = checkoutPlan === "basic" ? basicPrice : proPrice;
+  const checkoutDesc =
+    checkoutPlan === "basic"
+      ? "Basic Weekly Subscription"
+      : "Pro Monthly Subscription";
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
@@ -116,39 +136,90 @@ export default function PaywallScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ alignItems: "center", marginBottom: 22 }}>
+        <View style={{ alignItems: "center", marginBottom: 18 }}>
           <View style={[styles.crown, { borderColor: c.gold }]}>
             <Feather name="award" size={32} color={c.gold} />
           </View>
-          <Text style={[styles.title, { color: c.foreground }]}>Grilled Pro</Text>
+          <Text style={[styles.title, { color: c.foreground }]}>Grilled Plans</Text>
           <Text style={[styles.tag, { color: c.mutedForeground }]}>
-            {t("proBenefits")}
+            Choose the rhythm that fits your kitchen.
           </Text>
         </View>
 
+        {/* BASIC */}
         <GlassCard style={styles.priceCard}>
-          <Text style={[styles.priceTier, { color: c.gold }]}>PRO</Text>
+          <View style={styles.tierHeader}>
+            <Text style={[styles.priceTier, { color: c.gold }]}>BASIC</Text>
+            {tier === "basic" ? (
+              <View style={[styles.activePill, { borderColor: c.gold }]}>
+                <Text style={[styles.activeTxt, { color: c.gold }]}>ACTIVE</Text>
+              </View>
+            ) : null}
+          </View>
           <View style={styles.priceRow}>
-            <Text style={[styles.price, { color: c.foreground }]}>{price.display}</Text>
-            <Text style={[styles.per, { color: c.mutedForeground }]}>/ {t("perMonth")}</Text>
+            <Text style={[styles.price, { color: c.foreground }]}>
+              {basicPrice.display}
+            </Text>
+            <Text style={[styles.per, { color: c.mutedForeground }]}>/ week</Text>
           </View>
           <Text style={[styles.fxNote, { color: c.mutedForeground }]}>
             Auto-converted to your local currency ({currency})
           </Text>
 
-          <View style={{ marginTop: 18, gap: 12 }}>
-            {FEATURES.map((f) => (
-              <View key={f.key} style={styles.featureRow}>
-                <Feather name={f.icon as any} size={16} color={c.gold} />
-                <Text style={[styles.featureText, { color: c.foreground }]}>{f.key}</Text>
+          <View style={{ marginTop: 16, gap: 10 }}>
+            {BASIC_FEATURES.map((f) => (
+              <View key={f.text} style={styles.featureRow}>
+                <Feather name={f.icon as any} size={15} color={c.gold} />
+                <Text style={[styles.featureText, { color: c.foreground }]}>
+                  {f.text}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <GoldButton
+            label={tier === "basic" ? "Current Plan" : "Choose Basic"}
+            onPress={() => handleStart("basic")}
+            disabled={tier === "basic"}
+            style={{ marginTop: 18 }}
+          />
+        </GlassCard>
+
+        {/* PRO */}
+        <GlassCard style={[styles.priceCard, { marginTop: 14 }]}>
+          <View style={styles.tierHeader}>
+            <Text style={[styles.priceTier, { color: c.gold }]}>PRO</Text>
+            <View style={[styles.bestPill, { backgroundColor: c.gold }]}>
+              <Text style={styles.bestTxt}>BEST VALUE</Text>
+            </View>
+          </View>
+          <View style={styles.priceRow}>
+            <Text style={[styles.price, { color: c.foreground }]}>
+              {proPrice.display}
+            </Text>
+            <Text style={[styles.per, { color: c.mutedForeground }]}>
+              / {t("perMonth")}
+            </Text>
+          </View>
+          <Text style={[styles.fxNote, { color: c.mutedForeground }]}>
+            Auto-converted to your local currency ({currency})
+          </Text>
+
+          <View style={{ marginTop: 16, gap: 10 }}>
+            {PRO_FEATURES.map((f) => (
+              <View key={f.text} style={styles.featureRow}>
+                <Feather name={f.icon as any} size={15} color={c.gold} />
+                <Text style={[styles.featureText, { color: c.foreground }]}>
+                  {f.text}
+                </Text>
               </View>
             ))}
           </View>
 
           <GoldButton
             label={t("upgrade")}
-            onPress={handleStart}
-            style={{ marginTop: 22 }}
+            onPress={() => handleStart("pro")}
+            style={{ marginTop: 18 }}
           />
         </GlassCard>
 
@@ -158,16 +229,16 @@ export default function PaywallScreen() {
               {t("free")}
             </Text>
             <Text style={[styles.compareDesc, { color: c.mutedForeground }]}>
-              3 {t("home").toLowerCase()} / day
+              3 recipes / day
             </Text>
           </View>
         </View>
       </ScrollView>
 
       <Modal
-        visible={checkoutOpen}
+        visible={checkoutPlan !== null}
         animationType="slide"
-        onRequestClose={() => setCheckoutOpen(false)}
+        onRequestClose={() => setCheckoutPlan(null)}
       >
         <View style={{ flex: 1, backgroundColor: "#0a0a0a" }}>
           <View
@@ -177,27 +248,29 @@ export default function PaywallScreen() {
             ]}
           >
             <Text style={[styles.modalTitle, { color: c.foreground }]}>Razorpay</Text>
-            <Pressable onPress={() => setCheckoutOpen(false)}>
+            <Pressable onPress={() => setCheckoutPlan(null)}>
               <Feather name="x" size={22} color={c.foreground} />
             </Pressable>
           </View>
-          <WebView
-            originWhitelist={["*"]}
-            source={{
-              html: buildCheckoutHtml({
-                amount: price.amount,
-                currency,
-                email: user?.email,
-                name: "Grilled Recipes",
-                description: "Pro Monthly Subscription",
-              }),
-              baseUrl: "https://checkout.razorpay.com",
-            }}
-            onMessage={(e) => onPaymentMessage(e.nativeEvent.data)}
-            javaScriptEnabled
-            domStorageEnabled
-            style={{ flex: 1, backgroundColor: "#0a0a0a" }}
-          />
+          {checkoutPlan ? (
+            <WebView
+              originWhitelist={["*"]}
+              source={{
+                html: buildCheckoutHtml({
+                  amount: checkoutPrice.amount,
+                  currency,
+                  email: user?.email,
+                  name: "Grilled Recipes",
+                  description: checkoutDesc,
+                }),
+                baseUrl: "https://checkout.razorpay.com",
+              }}
+              onMessage={(e) => onPaymentMessage(e.nativeEvent.data)}
+              javaScriptEnabled
+              domStorageEnabled
+              style={{ flex: 1, backgroundColor: "#0a0a0a" }}
+            />
+          ) : null}
         </View>
       </Modal>
     </View>
@@ -219,42 +292,70 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   crown: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 14,
+    marginBottom: 12,
   },
   title: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 36,
+    fontSize: 32,
     letterSpacing: 0.5,
   },
   tag: {
     fontFamily: "Inter_400Regular",
-    fontSize: 14,
+    fontSize: 13,
     textAlign: "center",
     marginTop: 6,
     paddingHorizontal: 24,
     lineHeight: 20,
   },
-  priceCard: { padding: 22 },
+  priceCard: { padding: 20 },
+  tierHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
+  },
   priceTier: {
     fontFamily: "Inter_700Bold",
-    fontSize: 13,
+    fontSize: 12,
     letterSpacing: 3,
-    marginBottom: 6,
+  },
+  activePill: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  activeTxt: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 10,
+    letterSpacing: 1.2,
+  },
+  bestPill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  bestTxt: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 10,
+    letterSpacing: 1.2,
+    color: "#0a0a0a",
   },
   priceRow: {
     flexDirection: "row",
     alignItems: "baseline",
     gap: 6,
+    marginTop: 4,
   },
   price: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 40,
+    fontSize: 36,
   },
   per: {
     fontFamily: "Inter_500Medium",
@@ -268,7 +369,7 @@ const styles = StyleSheet.create({
   featureRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   featureText: {
     fontFamily: "Inter_500Medium",
-    fontSize: 14,
+    fontSize: 13,
   },
   compareCard: {
     marginTop: 16,
