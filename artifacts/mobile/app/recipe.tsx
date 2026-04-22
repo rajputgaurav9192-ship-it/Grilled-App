@@ -22,6 +22,7 @@ import { useSavedRecipes } from "@/contexts/SavedRecipesContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { useColors } from "@/hooks/useColors";
 import { generateRecipe, type Recipe } from "@/lib/gemini";
+import { getCached, putCached } from "@/lib/recipeCache";
 import { searchDishImage } from "@/lib/unsplash";
 
 export default function RecipeScreen() {
@@ -52,6 +53,14 @@ export default function RecipeScreen() {
       setLoading(true);
       setErr(null);
       try {
+        const cached = await getCached(q, lang);
+        if (cached) {
+          if (cancelled) return;
+          setRecipe(cached.recipe);
+          setImageUrl(cached.imageUrl);
+          setLoading(false);
+          return;
+        }
         const r = await generateRecipe(q, lang);
         if (cancelled) return;
         setRecipe(r);
@@ -59,6 +68,7 @@ export default function RecipeScreen() {
         if (cancelled) return;
         setImageUrl(img);
         await recordGeneration();
+        await putCached(q, lang, r, img);
       } catch (e: any) {
         if (!cancelled) setErr(e?.message ?? t("error"));
       } finally {
@@ -90,6 +100,7 @@ export default function RecipeScreen() {
         const img = await searchDishImage(r.searchQuery || params.q!);
         setImageUrl(img);
         await recordGeneration();
+        await putCached(params.q!, lang, r, img);
       } catch (e: any) {
         setErr(e?.message ?? t("error"));
       } finally {

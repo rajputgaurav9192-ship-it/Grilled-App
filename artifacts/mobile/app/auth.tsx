@@ -22,7 +22,7 @@ import { useColors } from "@/hooks/useColors";
 export default function AuthScreen() {
   const c = useColors();
   const { t } = useI18n();
-  const { signIn, signUp, signInLocal, configured, supabaseHost } = useAuth();
+  const { signIn, signUp, signInLocal, configured } = useAuth();
   const insets = useSafeAreaInsets();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -102,11 +102,11 @@ export default function AuthScreen() {
             {err ? (
               <Text style={[styles.err, { color: c.destructive }]}>{err}</Text>
             ) : null}
-            <Text style={[styles.note, { color: c.mutedForeground }]}>
-              {configured
-                ? `Supabase: ${supabaseHost}`
-                : "Supabase not configured — local sign-in only."}
-            </Text>
+            {!configured ? (
+              <Text style={[styles.note, { color: c.mutedForeground }]}>
+                Local sign-in mode
+              </Text>
+            ) : null}
 
             <GoldButton
               label={mode === "signin" ? t("signIn") : t("signUp")}
