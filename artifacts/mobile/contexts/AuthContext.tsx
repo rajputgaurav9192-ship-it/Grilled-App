@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { isSupabaseConfigured, supabase, supabaseUrlHost } from "@/lib/supabase";
 
 type User = { id: string; email: string };
 
@@ -9,8 +9,10 @@ type AuthValue = {
   user: User | null;
   loading: boolean;
   configured: boolean;
+  supabaseHost: string;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
+  signInLocal: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -41,11 +43,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
+  const wrapNetErr = (e: any) => {
+    const msg = String(e?.message ?? e ?? "");
+    if (msg.toLowerCase().includes("network")) {
+      return new Error(
+        `Cannot reach Supabase at ${supabaseUrlHost || "(unset)"}. Check your EXPO_PUBLIC_SUPABASE_URL secret, or use Continue without account below.`,
+      );
+    }
+    return e instanceof Error ? e : new Error(msg);
+  };
+
   const signIn = async (email: string, password: string) => {
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      if (data.user?.email) setUser({ id: data.user.id, email: data.user.email });
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        if (data.user?.email) setUser({ id: data.user.id, email: data.user.email });
+      } catch (e) {
+        throw wrapNetErr(e);
+      }
       return;
     }
     const u: User = { id: `local-${email}`, email };
@@ -55,12 +71,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signUp = async (email: string, password: string) => {
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signUp({ email, password });
-      if (error) throw error;
-      if (data.user?.email) setUser({ id: data.user.id, email: data.user.email });
+      try {
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) throw error;
+        if (data.user?.email) setUser({ id: data.user.id, email: data.user.email });
+      } catch (e) {
+        throw wrapNetErr(e);
+      }
       return;
     }
     const u: User = { id: `local-${email}`, email };
+    await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(u));
+    setUser(u);
+  };
+
+  const signInLocal = async (email: string) => {
+    const e = email.trim() || "guest@gilded.app";
+    const u: User = { id: `local-${e}`, email: e };
     await AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(u));
     setUser(u);
   };
@@ -74,7 +101,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ user, loading, configured: isSupabaseConfigured, signIn, signUp, signOut }}>
+    <Ctx.Provider value={{ user, loading, configured: isSupabaseConfigured, supabaseHost: supabaseUrlHost, signIn, signUp, signInLocal, signOut }}>
       {children}
     </Ctx.Provider>
   );

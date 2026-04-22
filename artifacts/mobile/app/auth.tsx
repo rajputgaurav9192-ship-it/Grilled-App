@@ -22,7 +22,7 @@ import { useColors } from "@/hooks/useColors";
 export default function AuthScreen() {
   const c = useColors();
   const { t } = useI18n();
-  const { signIn, signUp, configured } = useAuth();
+  const { signIn, signUp, signInLocal, configured, supabaseHost } = useAuth();
   const insets = useSafeAreaInsets();
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -102,11 +102,11 @@ export default function AuthScreen() {
             {err ? (
               <Text style={[styles.err, { color: c.destructive }]}>{err}</Text>
             ) : null}
-            {!configured ? (
-              <Text style={[styles.note, { color: c.mutedForeground }]}>
-                Supabase not configured — using local sign-in.
-              </Text>
-            ) : null}
+            <Text style={[styles.note, { color: c.mutedForeground }]}>
+              {configured
+                ? `Supabase: ${supabaseHost}`
+                : "Supabase not configured — local sign-in only."}
+            </Text>
 
             <GoldButton
               label={mode === "signin" ? t("signIn") : t("signUp")}
@@ -118,6 +118,18 @@ export default function AuthScreen() {
             <Pressable onPress={() => setMode(mode === "signin" ? "signup" : "signin")}>
               <Text style={[styles.toggle, { color: c.gold }]}>
                 {mode === "signin" ? t("signUp") : t("signIn")}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={async () => {
+                await signInLocal(email);
+                router.replace("/");
+              }}
+              style={{ marginTop: 4 }}
+            >
+              <Text style={[styles.skip, { color: c.mutedForeground }]}>
+                Continue without account
               </Text>
             </Pressable>
           </GlassCard>
@@ -167,5 +179,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 16,
     letterSpacing: 0.4,
+  },
+  skip: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+    textAlign: "center",
+    marginTop: 14,
+    letterSpacing: 0.4,
+    textDecorationLine: "underline",
   },
 });

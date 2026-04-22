@@ -20,6 +20,7 @@ function normalizeUrl(u: string | undefined): string | null {
 
 const url = normalizeUrl(rawUrl);
 
+export const supabaseUrlHost = url ? (() => { try { return new URL(url).host; } catch { return ""; } })() : "";
 export const isSupabaseConfigured = Boolean(url && anon);
 
 export const supabase = isSupabaseConfigured
