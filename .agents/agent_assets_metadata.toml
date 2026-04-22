@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "s2ilqEkVF4-PrjkXMTTF6"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "luxury gold icon"
+
+[[generated]]
+id = "wb0gfMh_okXIXkPf6ouLv"
+uri = "file://artifacts/mobile/assets/images/hero-1.png"
+type = "image"
+title = "luxury pasta hero"
+
+[[generated]]
+id = "Kw32kSGSWW0o6pmvVK4K_"
+uri = "file://artifacts/mobile/assets/images/hero-2.png"
+type = "image"
+title = "wagyu steak hero"
+
+[[generated]]
+id = "VJLKWDjxg_Xv8L0KdTcp2"
+uri = "file://artifacts/mobile/assets/images/hero-3.png"
+type = "image"
+title = "chocolate dessert hero"
