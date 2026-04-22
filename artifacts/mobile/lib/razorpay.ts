@@ -26,7 +26,7 @@ export function buildCheckoutHtml(p: CheckoutParams): string {
 </style></head>
 <body>
 <div class="wrap">
-  <div class="h">Gilded Pro Subscription</div>
+  <div class="h">Grilled Pro Subscription</div>
   <div class="s">${safe(p.description ?? "Unlimited recipes, premium AI generation.")}</div>
   <button id="pay" class="btn">Pay ${(p.amount / 100).toFixed(2)} ${p.currency}</button>
 </div>
@@ -39,7 +39,7 @@ export function buildCheckoutHtml(p: CheckoutParams): string {
     key: "${safe(KEY)}",
     amount: ${p.amount},
     currency: "${safe(p.currency)}",
-    name: "${safe(p.name ?? "Gilded Recipes")}",
+    name: "${safe(p.name ?? "Grilled Recipes")}",
     description: "${safe(p.description ?? "Pro Subscription")}",
     prefill: { email: "${safe(p.email)}" },
     theme: { color: "#d4af37", backdrop_color: "#0a0a0a" },

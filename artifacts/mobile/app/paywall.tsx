@@ -120,7 +120,7 @@ export default function PaywallScreen() {
           <View style={[styles.crown, { borderColor: c.gold }]}>
             <Feather name="award" size={32} color={c.gold} />
           </View>
-          <Text style={[styles.title, { color: c.foreground }]}>Gilded Pro</Text>
+          <Text style={[styles.title, { color: c.foreground }]}>Grilled Pro</Text>
           <Text style={[styles.tag, { color: c.mutedForeground }]}>
             {t("proBenefits")}
           </Text>
@@ -188,7 +188,7 @@ export default function PaywallScreen() {
                 amount: price.amount,
                 currency,
                 email: user?.email,
-                name: "Gilded Recipes",
+                name: "Grilled Recipes",
                 description: "Pro Monthly Subscription",
               }),
               baseUrl: "https://checkout.razorpay.com",

@@ -63,7 +63,7 @@ export default function AuthScreen() {
       >
         <View style={[styles.wrap, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 24 }]}>
           <View style={styles.brandWrap}>
-            <Text style={[styles.brand, { color: c.gold }]}>GILDED</Text>
+            <Text style={[styles.brand, { color: c.gold }]}>GRILLED</Text>
             <Text style={[styles.brandSub, { color: c.mutedForeground }]}>
               {t("tagline")}
             </Text>

@@ -86,7 +86,7 @@ export default function HomeScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={[styles.brand, { color: c.gold }]}>GILDED</Text>
+            <Text style={[styles.brand, { color: c.gold }]}>GRILLED</Text>
             <Text style={[styles.tag, { color: c.mutedForeground }]}>{t("tagline")}</Text>
           </View>
           <Pressable

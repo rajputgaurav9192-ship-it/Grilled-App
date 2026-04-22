@@ -27,7 +27,7 @@ type Dict = Record<string, string>;
 
 export const translations: Record<LangCode, Dict> = {
   en: {
-    appName: "Gilded",
+    appName: "Grilled",
     tagline: "Your private chef, in any language.",
     home: "Home",
     saved: "Saved",
@@ -74,7 +74,7 @@ export const translations: Record<LangCode, Dict> = {
     settings: "Settings",
   },
   es: {
-    appName: "Gilded", tagline: "Tu chef privado, en cualquier idioma.",
+    appName: "Grilled", tagline: "Tu chef privado, en cualquier idioma.",
     home: "Inicio", saved: "Guardados", profile: "Perfil",
     searchPlaceholder: "¿Qué cocinamos esta noche?", generate: "Crear receta",
     categories: "Categorías", spicy: "Picante", sweet: "Dulce", vegan: "Vegano",
@@ -95,7 +95,7 @@ export const translations: Record<LangCode, Dict> = {
     dailyUsage: "Uso de hoy", member: "Miembro", settings: "Ajustes",
   },
   fr: {
-    appName: "Gilded", tagline: "Votre chef privé, dans toutes les langues.",
+    appName: "Grilled", tagline: "Votre chef privé, dans toutes les langues.",
     home: "Accueil", saved: "Favoris", profile: "Profil",
     searchPlaceholder: "Que cuisinons-nous ce soir ?", generate: "Créer la recette",
     categories: "Catégories", spicy: "Épicé", sweet: "Sucré", vegan: "Végan",
@@ -116,7 +116,7 @@ export const translations: Record<LangCode, Dict> = {
     retry: "Réessayer", dailyUsage: "Utilisation du jour", member: "Membre", settings: "Paramètres",
   },
   de: {
-    appName: "Gilded", tagline: "Ihr privater Koch, in jeder Sprache.",
+    appName: "Grilled", tagline: "Ihr privater Koch, in jeder Sprache.",
     home: "Start", saved: "Gespeichert", profile: "Profil",
     searchPlaceholder: "Was kochen wir heute Abend?", generate: "Rezept erstellen",
     categories: "Kategorien", spicy: "Scharf", sweet: "Süß", vegan: "Vegan",
@@ -137,7 +137,7 @@ export const translations: Record<LangCode, Dict> = {
     retry: "Erneut versuchen", dailyUsage: "Heutige Nutzung", member: "Mitglied", settings: "Einstellungen",
   },
   hi: {
-    appName: "Gilded", tagline: "आपका निजी शेफ, हर भाषा में।",
+    appName: "Grilled", tagline: "आपका निजी शेफ, हर भाषा में।",
     home: "होम", saved: "सहेजे गए", profile: "प्रोफ़ाइल",
     searchPlaceholder: "आज रात क्या पकाएं?", generate: "रेसिपी बनाएं",
     categories: "श्रेणियाँ", spicy: "तीखा", sweet: "मीठा", vegan: "वीगन",
@@ -158,7 +158,7 @@ export const translations: Record<LangCode, Dict> = {
     retry: "पुनः प्रयास", dailyUsage: "आज का उपयोग", member: "सदस्य", settings: "सेटिंग्स",
   },
   zh: {
-    appName: "Gilded", tagline: "您的私人主厨，多语种。",
+    appName: "Grilled", tagline: "您的私人主厨，多语种。",
     home: "首页", saved: "收藏", profile: "我的",
     searchPlaceholder: "今晚做点什么？", generate: "生成食谱",
     categories: "分类", spicy: "辛辣", sweet: "甜点", vegan: "纯素",
@@ -179,7 +179,7 @@ export const translations: Record<LangCode, Dict> = {
     retry: "重试", dailyUsage: "今日使用", member: "会员", settings: "设置",
   },
   ja: {
-    appName: "Gilded", tagline: "あらゆる言語で、あなた専属のシェフ。",
+    appName: "Grilled", tagline: "あらゆる言語で、あなた専属のシェフ。",
     home: "ホーム", saved: "保存", profile: "プロフィール",
     searchPlaceholder: "今夜は何を作る？", generate: "レシピ生成",
     categories: "カテゴリ", spicy: "辛い", sweet: "甘い", vegan: "ヴィーガン",
@@ -200,7 +200,7 @@ export const translations: Record<LangCode, Dict> = {
     retry: "再試行", dailyUsage: "今日の利用", member: "メンバー", settings: "設定",
   },
   pt: {
-    appName: "Gilded", tagline: "Seu chef particular, em qualquer idioma.",
+    appName: "Grilled", tagline: "Seu chef particular, em qualquer idioma.",
     home: "Início", saved: "Salvos", profile: "Perfil",
     searchPlaceholder: "O que vamos cozinhar hoje?", generate: "Criar receita",
     categories: "Categorias", spicy: "Picante", sweet: "Doce", vegan: "Vegano",
@@ -221,7 +221,7 @@ export const translations: Record<LangCode, Dict> = {
     retry: "Tentar novamente", dailyUsage: "Uso de hoje", member: "Membro", settings: "Configurações",
   },
   ar: {
-    appName: "Gilded", tagline: "طاهيك الخاص، بأي لغة.",
+    appName: "Grilled", tagline: "طاهيك الخاص، بأي لغة.",
     home: "الرئيسية", saved: "المحفوظات", profile: "الملف",
     searchPlaceholder: "ماذا نطبخ الليلة؟", generate: "إنشاء الوصفة",
     categories: "الفئات", spicy: "حار", sweet: "حلو", vegan: "نباتي",
@@ -242,7 +242,7 @@ export const translations: Record<LangCode, Dict> = {
     retry: "إعادة المحاولة", dailyUsage: "استخدام اليوم", member: "عضو", settings: "الإعدادات",
   },
   it: {
-    appName: "Gilded", tagline: "Il tuo chef privato, in ogni lingua.",
+    appName: "Grilled", tagline: "Il tuo chef privato, in ogni lingua.",
     home: "Home", saved: "Salvate", profile: "Profilo",
     searchPlaceholder: "Cosa cuciniamo stasera?", generate: "Crea ricetta",
     categories: "Categorie", spicy: "Piccante", sweet: "Dolce", vegan: "Vegano",
