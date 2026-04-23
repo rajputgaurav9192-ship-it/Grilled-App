@@ -21,9 +21,39 @@ import { useI18n } from "@/contexts/I18nContext";
 import { useSavedRecipes } from "@/contexts/SavedRecipesContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { useColors } from "@/hooks/useColors";
-import { generateRecipe, type Recipe } from "@/lib/gemini";
+import { generatePairings, generateRecipe, type Pairings, type Recipe } from "@/lib/gemini";
 import { getCached, putCached } from "@/lib/recipeCache";
 import { searchDishImage } from "@/lib/unsplash";
+
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const PAIRING_CACHE_KEY = "grilled.pairings.v1";
+
+async function getPairingsCached(key: string): Promise<Pairings | null> {
+  try {
+    const raw = await AsyncStorage.getItem(PAIRING_CACHE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw) as Record<string, Pairings>;
+    return map[key] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function putPairingsCached(key: string, p: Pairings) {
+  try {
+    const raw = await AsyncStorage.getItem(PAIRING_CACHE_KEY);
+    const map = raw ? (JSON.parse(raw) as Record<string, Pairings>) : {};
+    map[key] = p;
+    const keys = Object.keys(map);
+    if (keys.length > 80) {
+      for (const k of keys.slice(0, keys.length - 80)) delete map[k];
+    }
+    await AsyncStorage.setItem(PAIRING_CACHE_KEY, JSON.stringify(map));
+  } catch {
+    // ignore
+  }
+}
 
 export default function RecipeScreen() {
   const c = useColors();
@@ -43,6 +73,34 @@ export default function RecipeScreen() {
   const [loading, setLoading] = useState(!initialSaved && Boolean(params.q));
   const [err, setErr] = useState<string | null>(null);
   const [didSave, setDidSave] = useState(Boolean(initialSaved));
+  const [pairings, setPairings] = useState<Pairings | null>(null);
+  const [pairingsLoading, setPairingsLoading] = useState(false);
+  const [pairingsErr, setPairingsErr] = useState<string | null>(null);
+
+  const loadPairings = async (r: Recipe) => {
+    setPairingsErr(null);
+    const key = `${lang}::${r.title.toLowerCase().trim()}`;
+    const cached = await getPairingsCached(key);
+    if (cached) {
+      setPairings(cached);
+      return;
+    }
+    setPairingsLoading(true);
+    try {
+      const p = await generatePairings(r.title, r.description, lang);
+      setPairings(p);
+      await putPairingsCached(key, p);
+    } catch (e: any) {
+      setPairingsErr(e?.message ?? "Pairings unavailable");
+    } finally {
+      setPairingsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (recipe) loadPairings(recipe);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipe?.title]);
 
   useEffect(() => {
     if (initialSaved) return;
@@ -210,6 +268,67 @@ export default function RecipeScreen() {
               ))}
             </View>
 
+            <Text style={[styles.section, { color: c.gold, marginTop: 28 }]}>
+              Pairings
+            </Text>
+            {pairingsLoading ? (
+              <GlassCard style={[styles.pairCard, { alignItems: "center" }]}>
+                <ActivityIndicator size="small" color={c.gold} />
+                <Text style={[styles.pairLoading, { color: c.mutedForeground }]}>
+                  Curating pairings…
+                </Text>
+              </GlassCard>
+            ) : pairingsErr ? (
+              <GlassCard style={styles.pairCard}>
+                <Text style={[styles.pairLoading, { color: c.mutedForeground }]}>
+                  {pairingsErr}
+                </Text>
+                <Pressable
+                  onPress={() => recipe && loadPairings(recipe)}
+                  style={{ marginTop: 8 }}
+                >
+                  <Text style={[styles.pairRetry, { color: c.gold }]}>
+                    Try again
+                  </Text>
+                </Pressable>
+              </GlassCard>
+            ) : pairings ? (
+              <View style={{ gap: 10 }}>
+                {[
+                  { icon: "wine" as const, label: "Drink", item: pairings.wine },
+                  { icon: "side" as const, label: "Side", item: pairings.side },
+                  { icon: "dessert" as const, label: "Dessert", item: pairings.dessert },
+                ].map((p) => (
+                  <GlassCard key={p.label} style={styles.pairCard}>
+                    <View style={[styles.pairIconWrap, { borderColor: c.gold }]}>
+                      <Feather
+                        name={
+                          p.icon === "wine"
+                            ? "droplet"
+                            : p.icon === "side"
+                              ? "circle"
+                              : "gift"
+                        }
+                        size={16}
+                        color={c.gold}
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.pairLabel, { color: c.gold }]}>
+                        {p.label}
+                      </Text>
+                      <Text style={[styles.pairName, { color: c.foreground }]}>
+                        {p.item.name}
+                      </Text>
+                      <Text style={[styles.pairNote, { color: c.mutedForeground }]}>
+                        {p.item.note}
+                      </Text>
+                    </View>
+                  </GlassCard>
+                ))}
+              </View>
+            ) : null}
+
             {!initialSaved && (
               <GoldButton
                 label={didSave ? t("saved_ok") : t("save")}
@@ -327,5 +446,47 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     fontSize: 14,
     lineHeight: 21,
+  },
+  pairCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+    padding: 14,
+  },
+  pairIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pairLabel: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 10,
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+    marginBottom: 2,
+  },
+  pairName: {
+    fontFamily: "PlayfairDisplay_600SemiBold",
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  pairNote: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  pairLoading: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    marginTop: 8,
+  },
+  pairRetry: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    letterSpacing: 0.5,
   },
 });

@@ -91,3 +91,60 @@ Return ONLY a single valid JSON object (no markdown, no code fences) with this e
   if (!parsed.searchQuery) parsed.searchQuery = query;
   return parsed;
 }
+
+export type Pairings = {
+  wine: { name: string; note: string };
+  side: { name: string; note: string };
+  dessert: { name: string; note: string };
+};
+
+export async function generatePairings(
+  recipeTitle: string,
+  recipeDescription: string,
+  lang: LangCode,
+): Promise<Pairings> {
+  if (!GEMINI_KEY) throw new Error("Missing Gemini key");
+
+  const langName = geminiLanguageName(lang);
+  const systemInstruction = `You are a luxury sommelier and chef. Always respond in ${langName}. Be concise and elegant.`;
+  const prompt = `Suggest one perfect pairing for this dish. Dish: "${recipeTitle}" — ${recipeDescription}.
+Return ONLY a JSON object (no markdown, no code fences) with this exact shape:
+{
+  "wine":    { "name": string, "note": string },   // beverage (wine, sake, cocktail, mocktail, tea); note = 1 short sentence
+  "side":    { "name": string, "note": string },   // a complementary side dish; note = 1 short sentence
+  "dessert": { "name": string, "note": string }    // a closing dessert; note = 1 short sentence
+}`;
+
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.7, responseMimeType: "application/json" },
+  });
+
+  let text: string | undefined;
+  let lastErr = "";
+  for (const model of MODELS) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body },
+    );
+    if (res.ok) {
+      const data = await res.json();
+      text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) break;
+      continue;
+    }
+    lastErr = (await res.text()).slice(0, 200);
+    if (res.status !== 429 && res.status !== 503) break;
+  }
+  if (!text) throw new Error(lastErr || "Pairings unavailable");
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("Invalid pairings JSON");
+    return JSON.parse(m[0]);
+  }
+}
+
