@@ -25,3 +25,8 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Payments
+- Currently using **Razorpay** (web only, suitable for `.replit.app` deployment and Android).
+- Pricing: Basic $2.49/wk, Pro $7.99/mo, Pro Yearly $56.99/yr (auto FX-converted).
+- **TODO when converting to native iOS/Android apps:** Swap Razorpay for **RevenueCat** (Apple requires native IAP for digital subscriptions). RevenueCat integration must be authorized via the integrations panel — user previously dismissed the popup; re-propose `connector:ccfg_revenuecat_01KED80FZSMH99H5FHQWSX7D4M` when user is ready to do EAS build for stores.
