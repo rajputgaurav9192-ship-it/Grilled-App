@@ -43,6 +43,16 @@ const PRO_FEATURES = [
   { icon: "cloud", text: "Sync collection across devices" },
 ] as const;
 
+const YEARLY_FEATURES = [
+  { icon: "infinity", text: "Everything in Pro, all year" },
+  { icon: "trending-down", text: "Save ~40% vs monthly" },
+  { icon: "star", text: "Chef's secret techniques library" },
+  { icon: "users", text: "Wine & beverage pairings" },
+  { icon: "calendar", text: "Weekly meal planner" },
+  { icon: "download", text: "Offline recipe access" },
+  { icon: "headphones", text: "Priority support" },
+] as const;
+
 export default function PaywallScreen() {
   const c = useColors();
   const { t } = useI18n();
@@ -57,6 +67,7 @@ export default function PaywallScreen() {
   );
   const basicPrice = useMemo(() => priceForCurrency(currency, "basic"), [currency]);
   const proPrice = useMemo(() => priceForCurrency(currency, "pro"), [currency]);
+  const yearlyPrice = useMemo(() => priceForCurrency(currency, "yearly"), [currency]);
 
   const handleStart = (plan: PlanId) => {
     if (!RAZORPAY_KEY_PRESENT) {
@@ -76,13 +87,20 @@ export default function PaywallScreen() {
       if (msg.type === "success") {
         const newTier: Tier = checkoutPlan === "basic" ? "basic" : "pro";
         await setTier(newTier);
+        const planName =
+          checkoutPlan === "basic"
+            ? "Basic"
+            : checkoutPlan === "yearly"
+              ? "Pro Yearly"
+              : "Pro";
+        const planMsg =
+          checkoutPlan === "basic"
+            ? "You now have 7 recipes every day."
+            : checkoutPlan === "yearly"
+              ? "Welcome to a full year of unlimited recipes."
+              : "Enjoy unlimited recipes.";
         setCheckoutPlan(null);
-        Alert.alert(
-          newTier === "pro" ? "Welcome to Pro" : "Welcome to Basic",
-          newTier === "pro"
-            ? "Enjoy unlimited recipes."
-            : "You now have 7 recipes every day.",
-        );
+        Alert.alert(`Welcome to ${planName}`, planMsg);
         router.back();
       } else if (msg.type === "dismiss" || msg.type === "failed") {
         setCheckoutPlan(null);
@@ -107,11 +125,18 @@ export default function PaywallScreen() {
     );
   }
 
-  const checkoutPrice = checkoutPlan === "basic" ? basicPrice : proPrice;
+  const checkoutPrice =
+    checkoutPlan === "basic"
+      ? basicPrice
+      : checkoutPlan === "yearly"
+        ? yearlyPrice
+        : proPrice;
   const checkoutDesc =
     checkoutPlan === "basic"
       ? "Basic Weekly Subscription"
-      : "Pro Monthly Subscription";
+      : checkoutPlan === "yearly"
+        ? "Pro Yearly Subscription"
+        : "Pro Monthly Subscription";
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
@@ -185,12 +210,12 @@ export default function PaywallScreen() {
           />
         </GlassCard>
 
-        {/* PRO */}
+        {/* PRO MONTHLY */}
         <GlassCard style={[styles.priceCard, { marginTop: 14 }]}>
           <View style={styles.tierHeader}>
-            <Text style={[styles.priceTier, { color: c.gold }]}>PRO</Text>
-            <View style={[styles.bestPill, { backgroundColor: c.gold }]}>
-              <Text style={styles.bestTxt}>BEST VALUE</Text>
+            <Text style={[styles.priceTier, { color: c.gold }]}>PRO MONTHLY</Text>
+            <View style={[styles.activePill, { borderColor: c.gold }]}>
+              <Text style={[styles.activeTxt, { color: c.gold }]}>POPULAR</Text>
             </View>
           </View>
           <View style={styles.priceRow}>
@@ -219,6 +244,42 @@ export default function PaywallScreen() {
           <GoldButton
             label={t("upgrade")}
             onPress={() => handleStart("pro")}
+            style={{ marginTop: 18 }}
+          />
+        </GlassCard>
+
+        {/* YEARLY */}
+        <GlassCard style={[styles.priceCard, styles.yearlyCard, { marginTop: 14, borderColor: c.gold }]}>
+          <View style={styles.tierHeader}>
+            <Text style={[styles.priceTier, { color: c.gold }]}>PRO YEARLY</Text>
+            <View style={[styles.bestPill, { backgroundColor: c.gold }]}>
+              <Text style={styles.bestTxt}>BEST VALUE</Text>
+            </View>
+          </View>
+          <View style={styles.priceRow}>
+            <Text style={[styles.price, { color: c.foreground }]}>
+              {yearlyPrice.display}
+            </Text>
+            <Text style={[styles.per, { color: c.mutedForeground }]}>/ year</Text>
+          </View>
+          <Text style={[styles.fxNote, { color: c.gold }]}>
+            Save ~40% — under $4.75/month
+          </Text>
+
+          <View style={{ marginTop: 16, gap: 10 }}>
+            {YEARLY_FEATURES.map((f) => (
+              <View key={f.text} style={styles.featureRow}>
+                <Feather name={f.icon as any} size={15} color={c.gold} />
+                <Text style={[styles.featureText, { color: c.foreground }]}>
+                  {f.text}
+                </Text>
+              </View>
+            ))}
+          </View>
+
+          <GoldButton
+            label="Go Yearly"
+            onPress={() => handleStart("yearly")}
             style={{ marginTop: 18 }}
           />
         </GlassCard>
@@ -314,6 +375,9 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   priceCard: { padding: 20 },
+  yearlyCard: {
+    borderWidth: 1.5,
+  },
   tierHeader: {
     flexDirection: "row",
     alignItems: "center",

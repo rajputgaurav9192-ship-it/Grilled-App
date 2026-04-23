@@ -23,6 +23,7 @@ import { RecipeCard } from "@/components/RecipeCard";
 import { useI18n } from "@/contexts/I18nContext";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { useColors } from "@/hooks/useColors";
+import { CATEGORY_DISHES } from "@/lib/categoryDishes";
 
 const HERO_IMAGES = [
   require("@/assets/images/hero-1.png"),
@@ -144,43 +145,93 @@ export default function HomeScreen() {
           ))}
         </ScrollView>
 
-        {/* Featured cards */}
-        <Text style={[styles.section, { color: c.foreground, marginTop: 28 }]}>
-          {t("appName")} · Featured
-        </Text>
-        <View style={{ paddingHorizontal: 20, gap: 14 }}>
-          {[
-            { title: "Truffle Tagliatelle", sub: "Black truffle, 24-month parmigiano", time: "30 min", img: HERO_IMAGES[0], q: "truffle tagliatelle" },
-            { title: "Wagyu A5", sub: "Garlic confit, smoked sea salt", time: "20 min", img: HERO_IMAGES[1], q: "wagyu steak" },
-            { title: "Gold Lava Cake", sub: "Valrhona, edible gold leaf", time: "25 min", img: HERO_IMAGES[2], q: "molten chocolate lava cake" },
-          ].map((f, i) => (
-            <Pressable
-              key={i}
-              onPress={() => {
-                if (!canGenerate) return router.push("/paywall");
-                router.push({ pathname: "/recipe", params: { q: f.q } });
-              }}
-            >
-              <View style={[styles.featureCard, { borderColor: c.border }]}>
-                <Image source={f.img} style={StyleSheet.absoluteFill} contentFit="cover" />
-                <LinearGradient
-                  colors={["transparent", "rgba(0,0,0,0.85)"]}
-                  style={StyleSheet.absoluteFill}
-                  start={{ x: 0, y: 0.3 }}
-                  end={{ x: 0, y: 1 }}
-                />
-                <View style={styles.featureContent}>
-                  <View style={[styles.timeBadge, { backgroundColor: "rgba(212,175,55,0.92)" }]}>
-                    <Feather name="clock" size={11} color={c.primaryForeground} />
-                    <Text style={[styles.timeText, { color: c.primaryForeground }]}>{f.time}</Text>
+        {/* Featured cards OR Category dishes */}
+        {activeCat && CATEGORY_DISHES[activeCat] ? (
+          <>
+            <View style={styles.sectionRow}>
+              <Text style={[styles.section, styles.sectionInline, { color: c.foreground }]}>
+                {(categories.find((cc) => cc.key === activeCat)?.label) ?? ""} · Picks
+              </Text>
+              <Pressable onPress={() => setActiveCat(null)}>
+                <Text style={[styles.clearLink, { color: c.gold }]}>Clear</Text>
+              </Pressable>
+            </View>
+            <View style={{ paddingHorizontal: 20, gap: 14 }}>
+              {CATEGORY_DISHES[activeCat].map((d) => (
+                <Pressable
+                  key={d.title}
+                  onPress={() => {
+                    if (!canGenerate) return router.push("/paywall");
+                    router.push({ pathname: "/recipe", params: { q: d.query } });
+                  }}
+                >
+                  <View style={[styles.featureCard, { borderColor: c.border }]}>
+                    <Image source={{ uri: d.image }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    <LinearGradient
+                      colors={["transparent", "rgba(0,0,0,0.88)"]}
+                      style={StyleSheet.absoluteFill}
+                      start={{ x: 0, y: 0.25 }}
+                      end={{ x: 0, y: 1 }}
+                    />
+                    <View style={styles.featureContent}>
+                      <View style={styles.badgeRow}>
+                        <View style={[styles.timeBadge, { backgroundColor: "rgba(212,175,55,0.92)" }]}>
+                          <Feather name="clock" size={11} color={c.primaryForeground} />
+                          <Text style={[styles.timeText, { color: c.primaryForeground }]}>{d.time}</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.featureTitle}>{d.title}</Text>
+                      <Text style={styles.featureSub}>{d.sub}</Text>
+                      <View style={styles.moreRow}>
+                        <Text style={[styles.moreText, { color: c.gold }]}>See full recipe</Text>
+                        <Feather name="arrow-right" size={13} color={c.gold} />
+                      </View>
+                    </View>
                   </View>
-                  <Text style={styles.featureTitle}>{f.title}</Text>
-                  <Text style={styles.featureSub}>{f.sub}</Text>
-                </View>
-              </View>
-            </Pressable>
-          ))}
-        </View>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={[styles.section, { color: c.foreground, marginTop: 28 }]}>
+              {t("appName")} · Featured
+            </Text>
+            <View style={{ paddingHorizontal: 20, gap: 14 }}>
+              {[
+                { title: "Truffle Tagliatelle", sub: "Black truffle, 24-month parmigiano", time: "30 min", img: HERO_IMAGES[0], q: "truffle tagliatelle" },
+                { title: "Wagyu A5", sub: "Garlic confit, smoked sea salt", time: "20 min", img: HERO_IMAGES[1], q: "wagyu steak" },
+                { title: "Gold Lava Cake", sub: "Valrhona, edible gold leaf", time: "25 min", img: HERO_IMAGES[2], q: "molten chocolate lava cake" },
+              ].map((f, i) => (
+                <Pressable
+                  key={i}
+                  onPress={() => {
+                    if (!canGenerate) return router.push("/paywall");
+                    router.push({ pathname: "/recipe", params: { q: f.q } });
+                  }}
+                >
+                  <View style={[styles.featureCard, { borderColor: c.border }]}>
+                    <Image source={f.img} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    <LinearGradient
+                      colors={["transparent", "rgba(0,0,0,0.85)"]}
+                      style={StyleSheet.absoluteFill}
+                      start={{ x: 0, y: 0.3 }}
+                      end={{ x: 0, y: 1 }}
+                    />
+                    <View style={styles.featureContent}>
+                      <View style={[styles.timeBadge, { backgroundColor: "rgba(212,175,55,0.92)" }]}>
+                        <Feather name="clock" size={11} color={c.primaryForeground} />
+                        <Text style={[styles.timeText, { color: c.primaryForeground }]}>{f.time}</Text>
+                      </View>
+                      <Text style={styles.featureTitle}>{f.title}</Text>
+                      <Text style={styles.featureSub}>{f.sub}</Text>
+                    </View>
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
       </ScrollView>
     </View>
   );
@@ -255,6 +306,38 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     paddingHorizontal: 22,
     letterSpacing: 0.4,
+  },
+  sectionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingRight: 22,
+    marginTop: 28,
+    marginBottom: 14,
+  },
+  sectionInline: {
+    marginTop: 0,
+    marginBottom: 0,
+  },
+  clearLink: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
+  badgeRow: {
+    flexDirection: "row",
+  },
+  moreRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+  },
+  moreText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 12,
+    letterSpacing: 0.5,
   },
   featureCard: {
     height: 200,

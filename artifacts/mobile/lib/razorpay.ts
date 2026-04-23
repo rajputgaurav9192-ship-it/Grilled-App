@@ -69,11 +69,12 @@ const FX_TO_USD: Record<string, number> = {
   CAD: 0.73, AUD: 0.66, BRL: 0.20, MXN: 0.058, AED: 0.27, SGD: 0.74,
 };
 
-export type PlanId = "basic" | "pro";
+export type PlanId = "basic" | "pro" | "yearly";
 
 const USD_BASE: Record<PlanId, number> = {
   basic: 2.49, // weekly
   pro: 7.99, // monthly
+  yearly: 56.99, // yearly
 };
 
 export function priceForCurrency(
