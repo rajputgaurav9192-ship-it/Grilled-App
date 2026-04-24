@@ -52,6 +52,10 @@ function RootLayoutNav() {
         name="paywall"
         options={{ headerShown: false, presentation: "modal" }}
       />
+      <Stack.Screen
+        name="meal-planner"
+        options={{ headerShown: false, presentation: "card" }}
+      />
     </Stack>
   );
 }

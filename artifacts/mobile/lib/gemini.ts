@@ -37,7 +37,7 @@ Return ONLY a single valid JSON object (no markdown, no code fences) with this e
   "time": string,                         // e.g. "35 min"
   "ingredients": [ { "name": string, "quantity": string } ],   // 6-14 items
   "steps": [ string ],                    // 5-10 short steps, each may start with one emoji
-  "searchQuery": string                   // a 2-4 word ENGLISH dish name suitable for an image search (always English regardless of user language)
+  "searchQuery": string                   // STRICT: 1-3 word ENGLISH dish name only (no adjectives, no flair). Examples: "carbonara", "ramen tonkotsu", "wagyu steak". Used for stock photo lookup so it MUST be the canonical dish noun.
 }`;
 
   const body = JSON.stringify({
@@ -148,3 +148,90 @@ Return ONLY a JSON object (no markdown, no code fences) with this exact shape:
   }
 }
 
+
+export type Meal = {
+  name: string;
+  description: string;
+  searchQuery: string;
+};
+
+export type MealPlanDay = {
+  day: string;
+  breakfast: Meal;
+  lunch: Meal;
+  dinner: Meal;
+};
+
+export type MealPlan = {
+  title: string;
+  days: MealPlanDay[];
+  shoppingList: { category: string; items: string[] }[];
+};
+
+export async function generateMealPlan(
+  preferences: string,
+  lang: LangCode,
+): Promise<MealPlan> {
+  if (!GEMINI_KEY) throw new Error("Missing Gemini key");
+  const langName = geminiLanguageName(lang);
+
+  const systemInstruction = `You are an elite private chef and nutritionist. Always respond in ${langName} for all human-readable text. Be concise and elegant.`;
+
+  const prompt = `Create a luxurious 7-day meal plan based on these preferences: "${preferences || "balanced gourmet"}".
+
+Return ONLY a valid JSON object (no markdown, no code fences) with this exact shape:
+{
+  "title": string,                                    // a short elegant title for the plan
+  "days": [
+    {
+      "day": string,                                  // "Day 1" through "Day 7" (translated)
+      "breakfast": { "name": string, "description": string, "searchQuery": string },
+      "lunch":     { "name": string, "description": string, "searchQuery": string },
+      "dinner":    { "name": string, "description": string, "searchQuery": string }
+    }
+  ],                                                  // EXACTLY 7 entries
+  "shoppingList": [
+    { "category": string, "items": [ string ] }      // e.g. {"category": "Produce", "items": ["2 lemons", "300g spinach"]}
+  ]                                                   // 4-7 categories (Produce, Proteins, Dairy, Pantry, Spices, etc.)
+}
+
+Rules:
+- searchQuery must be 1-3 ENGLISH words ONLY (canonical dish name, no adjectives) — e.g. "shakshuka", "caesar salad", "salmon teriyaki".
+- description: 1 short sentence per meal.
+- shoppingList must aggregate quantities across all 21 meals (don't list ingredients per meal).
+- Variety: avoid repeating the same dish across the week.`;
+
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: systemInstruction }] },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: { temperature: 0.8, responseMimeType: "application/json" },
+  });
+
+  let text: string | undefined;
+  let lastErr = "";
+  for (const model of MODELS) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_KEY}`,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body },
+    );
+    if (res.ok) {
+      const data = await res.json();
+      text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (text) break;
+      continue;
+    }
+    lastErr = (await res.text()).slice(0, 200);
+    if (res.status !== 429 && res.status !== 503) break;
+  }
+  if (!text) throw new Error(lastErr || "Meal plan unavailable");
+
+  let parsed: MealPlan;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("Invalid meal plan JSON");
+    parsed = JSON.parse(m[0]);
+  }
+  return parsed;
+}

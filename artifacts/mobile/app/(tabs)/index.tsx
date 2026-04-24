@@ -128,6 +128,30 @@ export default function HomeScreen() {
           )}
         </GlassCard>
 
+        {/* Meal Planner CTA */}
+        <Pressable
+          onPress={() => router.push("/meal-planner")}
+          style={({ pressed }) => [
+            styles.plannerCta,
+            { borderColor: c.gold, opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          <View style={styles.plannerIcon}>
+            <Feather name="calendar" size={18} color={c.gold} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.plannerTitle, { color: c.foreground }]}>
+              7-Day Meal Planner
+            </Text>
+            <Text style={[styles.plannerSub, { color: c.mutedForeground }]}>
+              {tier === "pro"
+                ? "Curate a full week of meals with shopping list"
+                : "Pro feature · Plan a week of meals at once"}
+            </Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={c.gold} />
+        </Pressable>
+
         {/* Categories */}
         <Text style={[styles.section, { color: c.foreground }]}>{t("categories")}</Text>
         <ScrollView
@@ -298,6 +322,36 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_500Medium",
     marginTop: 12,
     textAlign: "center",
+  },
+  plannerCta: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    marginHorizontal: 20,
+    marginTop: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    backgroundColor: "rgba(212,175,55,0.06)",
+  },
+  plannerIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(212,175,55,0.10)",
+  },
+  plannerTitle: {
+    fontFamily: "PlayfairDisplay_700Bold",
+    fontSize: 15,
+    letterSpacing: 0.3,
+  },
+  plannerSub: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 11,
+    marginTop: 2,
   },
   section: {
     fontFamily: "PlayfairDisplay_600SemiBold",
